@@ -132,11 +132,36 @@ $('block').addEventListener('submit', run(async () => {
   await call('block', { site: $('b-site').value, from: $('b-from').value, to: $('b-to').value, memo: $('b-memo').value });
   $('block').reset(); await load();
 }));
-$('notifyTest').addEventListener('click', async (e) => {
-  e.target.disabled = true; $('notifyResult').textContent = '보내는 중입니다.';
-  try { await call('notify-test', {}); $('notifyResult').textContent = '보냈습니다. 텔레그램을 확인해 주세요.'; }
-  catch (err) { $('notifyResult').textContent = err.message; }
-  e.target.disabled = false;
+// ── 텔레그램
+async function checkTelegram() {
+  $('tgStatus').innerHTML = '<dt>확인 중입니다</dt><dd></dd>'; $('tgRooms').innerHTML = '';
+  let t;
+  try { t = await call('telegram'); } catch (e) { $('tgStatus').innerHTML = `<dt>확인 실패</dt><dd>${esc(e.message)}</dd>`; return; }
+  const missing = (name) => `<span class="late">서버에 값이 없습니다. ${name}을 넣고 다시 배포해 주세요.</span>`;
+  const rows = [
+    ['봇 토큰', t.token ? '들어 있음' : missing('TELEGRAM_BOT_TOKEN')],
+    ['대화방 번호', t.chatId ? esc(t.chatId) : missing('TELEGRAM_CHAT_ID')],
+    ['연결된 봇', t.bot ? `@${esc(t.bot)}` : '확인 안 됨'],
+    ['알림 받을 방', t.chat ? esc(t.chat) : '확인 안 됨'],
+  ];
+  if (t.error) rows.push(['문제', `<span class="late">${esc(t.error)}</span>`]);
+  if (t.last) rows.push(['마지막 예약 알림', `${new Date(t.last.at).toLocaleString('ko-KR')} ${t.last.error ? `<span class="late">실패. ${esc(t.last.error)}</span>` : '보냄'}`]);
+  $('tgStatus').innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+  if (t.bot && !t.chat) {
+    $('tgRooms').innerHTML = '<h3>봇이 찾은 대화방</h3>' + (t.rooms.length
+      ? `<p>알림을 받을 방의 번호를 TELEGRAM_CHAT_ID에 그대로 넣고 다시 배포해 주세요.</p><dl class="status">${t.rooms.map((r) => `<dt>${esc(r.name)}</dt><dd><code>${esc(r.id)}</code></dd>`).join('')}</dl>`
+      : `<p>아직 없습니다. 텔레그램에서 @${esc(t.bot)}에게 /start를 보내고 다시 확인을 눌러 주세요. 단체방은 봇을 초대한 뒤 /start@${esc(t.bot)}를 보냅니다.</p>`);
+  }
+}
+$('tgCheck').addEventListener('click', checkTelegram);
+document.querySelector('[data-tab=telegram]').addEventListener('click', checkTelegram);
+$('tgForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('tgForm').querySelector('button'), out = $('tgResult');
+  btn.disabled = true; out.className = 'result'; out.textContent = '보내는 중입니다.';
+  try { await call('notify-test', { text: $('tgText').value }); out.textContent = '텔레그램이 메시지를 받았습니다. 대화방을 확인해 주세요.'; }
+  catch (err) { out.classList.add('late'); out.textContent = err.message; }
+  btn.disabled = false;
 });
 $('login').addEventListener('submit', run(async () => { await call('login', { password: $('pw').value }); $('pw').value = ''; await load(); }));
 $('logout').addEventListener('click', run(async () => { await call('logout', {}); show(false); }));

@@ -1,3 +1,4 @@
+import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,7 +13,9 @@ mkdirSync(dirname(dbPath), { recursive: true });
 
 const port = Number(process.env.PORT ?? 3000);
 const adminPassword = process.env.ADMIN_PASSWORD ?? '';
-const telegram = createTelegram({ token: process.env.TELEGRAM_BOT_TOKEN?.trim(), chatId: process.env.TELEGRAM_CHAT_ID?.trim() });
+// 해외 서버 연결이 느리면 Node의 기본 대기(0.25초)로는 접속을 포기할 수 있어 늘립니다.
+setDefaultAutoSelectFamilyAttemptTimeout(2000);
+const telegram = createTelegram({ token: process.env.TELEGRAM_BOT_TOKEN, chatId: process.env.TELEGRAM_CHAT_ID });
 createApp({
   telegram,
   store: openStore(dbPath),
@@ -23,5 +26,5 @@ createApp({
 }).listen(port, () => {
   console.log(`홈페이지  http://localhost:${port}`);
   console.log(adminPassword ? `관리자    http://localhost:${port}/admin` : '관리자 페이지를 쓰려면 ADMIN_PASSWORD를 설정하세요.');
-  console.log(telegram ? '텔레그램 알림이 켜져 있습니다.' : '텔레그램 알림이 꺼져 있습니다.');
+  console.log(telegram.on ? '텔레그램 알림이 켜져 있습니다.' : '텔레그램 알림이 꺼져 있습니다.');
 });

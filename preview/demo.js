@@ -56,6 +56,7 @@ window.DEMO_API = {
 window.DEMO_ADMIN = async (path, body) => {
   const one = () => mine.find((b) => b.id === body.id);
   if (path === 'bookings') return { bookings: mine.map((b) => ({ ...b, date_from: b.from, date_to: b.to, refund_rate: b.refundRate, created_at: b.created })).sort((a, b) => a.from.localeCompare(b.from) || a.site.localeCompare(b.site)) };
+  if (path === 'telegram') return { token: true, chatId: '-1001234567890', bot: 'example_bot', chat: '캠핑장 예약 (예시)', error: null, rooms: [], last: null };
   if (path === 'notify-test') fail('미리보기에서는 알림을 보내지 않습니다.');
   if (path === 'confirm') { one().status = 'confirmed'; save(); }
   if (path === 'cancel') { one().status = 'cancelled'; save(); }

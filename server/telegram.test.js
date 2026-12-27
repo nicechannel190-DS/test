@@ -20,7 +20,7 @@ async function setup(t, reply) {
   const fake = http.createServer(async (req, res) => {
     let s = ''; for await (const p of req) s += p;
     got.push({ url: req.url, ...JSON.parse(s) });
-    const [status, body] = reply?.(got.length) ?? [200, { ok: true }];
+    const [status, body] = reply?.(got.length, req.url) ?? [200, { ok: true }];
     if (!status) return; // 응답하지 않는 서버
     res.writeHead(status); res.end(JSON.stringify(body));
   });
@@ -29,7 +29,7 @@ async function setup(t, reply) {
   const base = await listen(app);
   t.after(() => { for (const s of [app, fake]) { s.close(); s.closeAllConnections(); } });
   const post = (path, body, cookie = '') => fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', cookie }, body: JSON.stringify(body) });
-  return { got, post };
+  return { got, post, base };
 }
 
 test('예약과 손님 취소를 알리고, 개인정보는 보내지 않는다', async (t) => {
@@ -73,5 +73,26 @@ test('시험 알림은 관리자만 보내고, 실패 이유를 알려 준다', 
   assert.equal(bad.status, 502);
   assert.match((await bad.json()).error, /TELEGRAM_CHAT_ID/);
   assert.equal(got.length, 2);
-  assert.equal(createTelegram({ token: '', chatId: '1' }), null);
+  assert.equal(createTelegram({ token: '', chatId: '1' }).on, false);
+});
+
+test('연결 상태: 대화방 번호가 틀리면 봇이 찾은 방을 보여 주고 토큰은 숨긴다', async (t) => {
+  const { post, base } = await setup(t, (n, url) => url.endsWith('getMe') ? [200, { ok: true, result: { username: 'camp_bot' } }]
+    : url.endsWith('getChat') ? [400, { ok: false, description: 'Bad Request: chat not found' }]
+    : [200, { ok: true, result: [{ message: { chat: { id: -55, title: '예약방' } } }, { message: { chat: { id: -55, title: '예약방' } } }] }]);
+  assert.equal((await fetch(base + '/api/admin/telegram')).status, 401);
+  const cookie = (await post('/api/admin/login', { password: 'pw' })).headers.get('set-cookie').split(';')[0];
+  const s = await (await fetch(base + '/api/admin/telegram', { headers: { cookie } })).json();
+  assert.deepEqual([s.bot, s.chat, s.rooms], ['camp_bot', null, [{ id: '-55', name: '예약방' }]]);
+  assert.match(s.error, /chat not found/);
+  assert.doesNotMatch(JSON.stringify(s), /TOKEN"|TOKEN\//);
+});
+
+test('값에 따옴표, 공백, bot이 섞여도 바르게 보낸다', async (t) => {
+  const urls = [];
+  const fake = http.createServer((req, res) => { urls.push(req.url); res.end('{"ok":true}'); });
+  const base = await listen(fake);
+  t.after(() => { fake.close(); fake.closeAllConnections(); });
+  await createTelegram({ token: ' "bot12:AB_c-d" ', chatId: "'5'", base }).send('x');
+  assert.deepEqual(urls, ['/bot12:AB_c-d/sendMessage']);
 });
