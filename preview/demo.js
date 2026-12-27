@@ -69,10 +69,9 @@ window.DEMO_ADMIN = async (path, body) => {
   return { ok: true };
 };
 
-// 미리보기에서는 관리자 화면을 홈페이지 위에 띄웁니다.
-const link = document.getElementById('adminLink');
-if (link) {
-  link.href = '#admin';
+// 미리보기에는 /admin 주소가 없어서 #admin으로 열면 관리자 화면을 홈페이지 위에 띄웁니다.
+const home = document.getElementById('home');
+if (!home) {
   let frame = null;
   const route = () => {
     if (location.hash === '#admin' && !frame) {
@@ -85,5 +84,5 @@ if (link) {
   addEventListener('message', (e) => { if (frame && e.source === frame.contentWindow && e.data === 'home') location.hash = '#top'; });
   route();
 } else {
-  document.getElementById('home').addEventListener('click', (e) => { e.preventDefault(); parent.postMessage('home', '*'); });
+  home.addEventListener('click', (e) => { e.preventDefault(); parent.postMessage('home', '*'); });
 }

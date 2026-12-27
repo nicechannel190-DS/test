@@ -117,3 +117,15 @@ test('프록시가 알려 준 손님 IP별로 요청 횟수를 센다', async (t
   assert.equal((await login('1.1.1.1')).status, 429);
   assert.equal((await login('2.2.2.2')).status, 401);
 });
+
+test('관리자 화면은 /admin으로만 열리고 홈페이지에는 링크가 없다', async (t) => {
+  const app = createApp({ store: openStore(':memory:'), config, publicDir });
+  await new Promise((r) => app.listen(0, r));
+  t.after(() => { app.close(); app.closeAllConnections(); });
+  const get = (p) => fetch(`http://localhost:${app.address().port}${p}`);
+  assert.equal((await get('/admin')).status, 200);
+  assert.equal((await get('/admin.html')).status, 404);
+  assert.doesNotMatch(await (await get('/')).text(), /admin/i);
+  const login = await fetch(`http://localhost:${app.address().port}/api/admin/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"password":""}' });
+  assert.equal(login.status, 503, '비밀번호가 없으면 로그인 자체가 꺼짐');
+});

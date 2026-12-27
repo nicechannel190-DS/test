@@ -168,6 +168,7 @@ export function createApp({ store, config: base, publicDir, adminPassword = '', 
     let path;
     try { path = normalize(decodeURIComponent(pathname)); } catch { throw new HttpError(400, '잘못된 주소입니다.'); }
     if (path === '/') path = '/index.html';
+    if (path === '/admin.html') throw new HttpError(404, '페이지를 찾을 수 없습니다.'); // 관리자 주소는 /admin 하나만
     if (path === '/admin') path = '/admin.html';
     const file = join(publicDir, path);
     const type = TYPES[extname(file)];
