@@ -56,6 +56,7 @@ window.DEMO_API = {
 window.DEMO_ADMIN = async (path, body) => {
   const one = () => mine.find((b) => b.id === body.id);
   if (path === 'bookings') return { bookings: mine.map((b) => ({ ...b, date_from: b.from, date_to: b.to, refund_rate: b.refundRate, created_at: b.created })).sort((a, b) => a.from.localeCompare(b.from) || a.site.localeCompare(b.site)) };
+  if (path === 'notify-test') fail('미리보기에서는 알림을 보내지 않습니다.');
   if (path === 'confirm') { one().status = 'confirmed'; save(); }
   if (path === 'cancel') { one().status = 'cancelled'; save(); }
   if (path === 'block') { if (!(body.from < body.to)) fail('날짜 범위가 올바르지 않습니다.', 400); insert({ ...body, status: 'blocked' }); }

@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
 import { extname, join, normalize, sep } from 'node:path';
 import { TakenError } from './store.js';
+import { bookingText } from './telegram.js';
 import { addDays, allSites, applySettings, checkBooking, cleanPhone, daysBetween, isDate, quote, refundRate, today, zoneOf } from '../public/js/rules.js';
 
 const TYPES = {
@@ -55,7 +56,7 @@ async function readJson(req, max = 10_000) {
   return body;
 }
 
-export function createApp({ store, config: base, publicDir, adminPassword = '', trustProxy = false, ipHeader = 'x-forwarded-for' }) {
+export function createApp({ store, config: base, publicDir, adminPassword = '', telegram = null, trustProxy = false, ipHeader = 'x-forwarded-for' }) {
   const limit = limiter();
   // 관리자가 저장한 설정은 DB에 있고, config.json은 처음 값과 사진 정보를 맡습니다.
   const saved = store.settings();
@@ -99,6 +100,7 @@ export function createApp({ store, config: base, publicDir, adminPassword = '', 
         name: body.name.trim(), phone: cleanPhone(body.phone),
         car: String(body.car ?? '').trim(), memo: String(body.memo ?? '').trim(),
       });
+      telegram?.notify(bookingText(config, row, '새 예약이 들어왔습니다'));
       return publicView(row);
     },
 
@@ -109,7 +111,9 @@ export function createApp({ store, config: base, publicDir, adminPassword = '', 
       if (b.status === 'cancelled') throw new HttpError(409, '이미 취소된 예약입니다.');
       if (b.date_from < today()) throw new HttpError(409, '입실일이 지난 예약은 전화로 문의해 주세요.');
       store.cancel(b.id, refundRate(config, b.date_from));
-      return publicView(store.get(b.id));
+      const row = store.get(b.id);
+      telegram?.notify(bookingText(config, row, '손님이 예약을 취소했습니다'));
+      return publicView(row);
     },
 
     'POST /api/admin/login': async ({ req, res, ip }) => {
@@ -138,6 +142,13 @@ export function createApp({ store, config: base, publicDir, adminPassword = '', 
     'POST /api/admin/cancel': async ({ req }) => {
       session(req);
       if (!store.cancel(Number((await readJson(req)).id), null)) throw new HttpError(409, '이미 취소된 예약입니다.');
+      return { ok: true };
+    },
+
+    'POST /api/admin/notify-test': async ({ req }) => {
+      session(req);
+      if (!telegram) throw new HttpError(409, 'TELEGRAM_BOT_TOKEN과 TELEGRAM_CHAT_ID를 환경변수에 넣고 서버를 다시 켜 주세요.');
+      try { await telegram.send(`${config.name} 예약 알림이 연결되었습니다.`); } catch (e) { throw new HttpError(502, e.message); }
       return { ok: true };
     },
 

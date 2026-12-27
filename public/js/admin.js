@@ -132,6 +132,12 @@ $('block').addEventListener('submit', run(async () => {
   await call('block', { site: $('b-site').value, from: $('b-from').value, to: $('b-to').value, memo: $('b-memo').value });
   $('block').reset(); await load();
 }));
+$('notifyTest').addEventListener('click', async (e) => {
+  e.target.disabled = true; $('notifyResult').textContent = '보내는 중입니다.';
+  try { await call('notify-test', {}); $('notifyResult').textContent = '보냈습니다. 텔레그램을 확인해 주세요.'; }
+  catch (err) { $('notifyResult').textContent = err.message; }
+  e.target.disabled = false;
+});
 $('login').addEventListener('submit', run(async () => { await call('login', { password: $('pw').value }); $('pw').value = ''; await load(); }));
 $('logout').addEventListener('click', run(async () => { await call('logout', {}); show(false); }));
 

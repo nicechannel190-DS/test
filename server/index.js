@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { openStore } from './store.js';
+import { createTelegram } from './telegram.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const publicDir = resolve(root, 'public');
@@ -11,7 +12,9 @@ mkdirSync(dirname(dbPath), { recursive: true });
 
 const port = Number(process.env.PORT ?? 3000);
 const adminPassword = process.env.ADMIN_PASSWORD ?? '';
+const telegram = createTelegram({ token: process.env.TELEGRAM_BOT_TOKEN?.trim(), chatId: process.env.TELEGRAM_CHAT_ID?.trim() });
 createApp({
+  telegram,
   store: openStore(dbPath),
   config: JSON.parse(readFileSync(resolve(publicDir, 'config.json'), 'utf8')),
   publicDir, adminPassword,
@@ -20,4 +23,5 @@ createApp({
 }).listen(port, () => {
   console.log(`홈페이지  http://localhost:${port}`);
   console.log(adminPassword ? `관리자    http://localhost:${port}/admin` : '관리자 페이지를 쓰려면 ADMIN_PASSWORD를 설정하세요.');
+  console.log(telegram ? '텔레그램 알림이 켜져 있습니다.' : '텔레그램 알림이 꺼져 있습니다.');
 });
