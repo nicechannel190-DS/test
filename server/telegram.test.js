@@ -32,7 +32,7 @@ async function setup(t, reply) {
   return { got, post, base };
 }
 
-test('예약과 손님 취소를 알리고, 개인정보는 보내지 않는다', async (t) => {
+test('예약과 손님 취소를 이름과 함께 알리고, 연락처와 요청 사항은 보내지 않는다', async (t) => {
   const { got, post } = await setup(t);
   const { code } = await (await post('/api/bookings', guest)).json();
   await until(() => got.length === 1);
@@ -43,7 +43,8 @@ test('예약과 손님 취소를 알리고, 개인정보는 보내지 않는다'
   await post('/api/bookings/cancel', { code, phone: guest.phone });
   await until(() => got.length === 2);
   assert.match(got[1].text, /취소[^]*환불률: 100%/);
-  for (const m of got) assert.doesNotMatch(m.text, /홍길동|1234|비밀/);
+  for (const m of got) assert.doesNotMatch(m.text, /1234|비밀/);
+  for (const m of got) assert.match(m.text, /예약자: 홍길동/);
 });
 
 test('텔레그램이 응답하지 않아도 예약은 바로 접수된다', async (t) => {

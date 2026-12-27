@@ -2,10 +2,11 @@ import { daysBetween, weekday, zoneOf } from '../public/js/rules.js';
 
 const day = (d) => `${+d.slice(5, 7)}/${+d.slice(8)}(${'일월화수목금토'[weekday(d)]})`;
 
-/** 알림 문구. 손님 이름, 연락처, 요청 사항은 해외 서비스로 보내지 않습니다. */
+/** 알림 문구. 이름은 동의 문구에 적어 두었습니다. 연락처와 요청 사항은 해외 서비스로 보내지 않습니다. */
 export function bookingText(cfg, b, title) {
   return [
     title,
+    `예약자: ${b.name}`,
     `자리: ${zoneOf(cfg, b.site)?.name ?? ''} ${b.site}`.replace('  ', ' '),
     `날짜: ${day(b.date_from)}~${day(b.date_to)}, ${daysBetween(b.date_from, b.date_to)}박`,
     `인원: ${b.people}명`,
