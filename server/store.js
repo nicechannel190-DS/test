@@ -29,6 +29,7 @@ export function openStore(path) {
       booking_id INTEGER NOT NULL REFERENCES bookings(id),
       PRIMARY KEY (site, night)
     ) WITHOUT ROWID;
+    CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL);
   `);
 
   const tx = (fn) => {
@@ -79,6 +80,10 @@ export function openStore(path) {
         return changes > 0;
       });
     },
+
+    settings: () => JSON.parse(db.prepare('SELECT json FROM settings WHERE id = 1').get()?.json ?? 'null'),
+    saveSettings: (s) => db.prepare('INSERT OR REPLACE INTO settings (id, json) VALUES (1, ?)').run(JSON.stringify(s)),
+    hasNights: (site, since) => !!db.prepare('SELECT 1 FROM nights WHERE site = ? AND night >= ?').get(site, since),
 
     list: (since) =>
       db.prepare('SELECT * FROM bookings WHERE date_to >= ? ORDER BY date_from, site').all(since),

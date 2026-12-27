@@ -35,7 +35,7 @@ document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (
   if (e.target === d || 'close' in e.target.dataset) d.close();
 }));
 
-const cfg = await fetch('config.json').then((r) => r.json());
+const cfg = await api.config();
 
 // ── 설정 파일로 채우는 내용
 document.title = cfg.name;

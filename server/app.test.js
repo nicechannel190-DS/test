@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createApp } from './app.js';
 import { openStore } from './store.js';
-import { addDays, checkRange, quote, refundRate, today } from '../public/js/rules.js';
+import { addDays, applySettings, checkRange, quote, refundRate, today } from '../public/js/rules.js';
 
 const publicDir = resolve(import.meta.dirname, '../public');
 const config = JSON.parse(readFileSync(resolve(publicDir, 'config.json'), 'utf8'));
@@ -83,4 +83,29 @@ test('잘못된 요청은 거절', async (t) => {
     assert.equal((await call('/api/bookings', { ...guest, ...bad })).status, 400, JSON.stringify(bad));
   assert.equal((await call('/api/bookings', guest, { 'Content-Type': 'text/plain' })).status, 415);
   assert.equal((await call('/..%2fpackage.json')).status, 404);
+});
+
+const settings = () => ({ ...structuredClone(config), zones: config.zones.map((z) => ({ ...z, count: z.sites.length })) });
+
+test('설정: 로그인해야 바꿀 수 있고, 바꾼 요금과 상호가 바로 쓰인다', async (t) => {
+  const call = await start(t);
+  const s = settings();
+  s.name = '바다 <캠핑>'; s.bankAccount = '은행 000'; s.zones[0].weekday = s.zones[0].weekend = 90000; s.zones[1].count = 7;
+  assert.equal((await call('/api/admin/config', s)).status, 401);
+  const { cookie } = await call('/api/admin/login', { password: 'secret' });
+  assert.equal((await call('/api/admin/config', s, { cookie })).status, 200);
+  const now = (await call('/config.json')).body;
+  assert.deepEqual([now.name, now.zones[1].sites.at(-1), now.zones[0].photo], ['바다 <캠핑>', 'B7', config.zones[0].photo]);
+  assert.equal((await call('/api/bookings', { ...guest, people: 2 })).body.total, 180000);
+});
+
+test('설정: 예약이 남은 자리는 없앨 수 없고, 잘못된 값은 거절', async (t) => {
+  const call = await start(t);
+  const { cookie } = await call('/api/admin/login', { password: 'secret' });
+  await call('/api/bookings', { ...guest, site: 'A4' });
+  const s = settings(); s.zones[0].count = 3;
+  assert.equal((await call('/api/admin/config', s, { cookie })).status, 409);
+  for (const bad of [{ name: '' }, { extraPerson: -1 }, { checkIn: '25:00' }, { peakDates: ['2027-02-30'] }, { zones: [] }, { refund: [{ days: 1, rate: 200 }] }])
+    assert.equal((await call('/api/admin/config', { ...settings(), ...bad }, { cookie })).status, 400, JSON.stringify(bad));
+  assert.deepEqual(applySettings(config, settings()).zones.map((z) => z.sites), config.zones.map((z) => z.sites));
 });

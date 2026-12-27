@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
 import { extname, join, normalize, sep } from 'node:path';
 import { TakenError } from './store.js';
-import { addDays, checkBooking, cleanPhone, daysBetween, isDate, quote, refundRate, today, zoneOf } from '../public/js/rules.js';
+import { addDays, allSites, applySettings, checkBooking, cleanPhone, daysBetween, isDate, quote, refundRate, today, zoneOf } from '../public/js/rules.js';
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -27,6 +27,8 @@ const publicView = (b) => ({
   people: b.people, total: b.total, name: b.name, refundRate: b.refund_rate,
 });
 
+const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 function limiter() {
   const hits = new Map();
   setInterval(() => { const t = Date.now(); for (const [k, v] of hits) if (v.until < t) hits.delete(k); }, 60_000).unref();
@@ -38,13 +40,13 @@ function limiter() {
   };
 }
 
-async function readJson(req) {
+async function readJson(req, max = 10_000) {
   // JSON만 받아서 다른 사이트의 폼 전송(CSRF)을 막습니다.
   if (!/^application\/json\b/.test(req.headers['content-type'] ?? '')) throw new HttpError(415, 'JSON 요청만 받습니다.');
   let size = 0; const parts = [];
   for await (const p of req) {
     size += p.length;
-    if (size > 10_000) throw new HttpError(413, '요청이 너무 큽니다.');
+    if (size > max) throw new HttpError(413, '요청이 너무 큽니다.');
     parts.push(p);
   }
   let body;
@@ -53,8 +55,11 @@ async function readJson(req) {
   return body;
 }
 
-export function createApp({ store, config, publicDir, adminPassword = '', trustProxy = false }) {
+export function createApp({ store, config: base, publicDir, adminPassword = '', trustProxy = false }) {
   const limit = limiter();
+  // 관리자가 저장한 설정은 DB에 있고, config.json은 처음 값과 사진 정보를 맡습니다.
+  const saved = store.settings();
+  let config = saved ? applySettings(base, saved) : base;
   const sessions = new Map();
   const hash = (s) => createHash('sha256').update(String(s)).digest();
 
@@ -75,9 +80,11 @@ export function createApp({ store, config, publicDir, adminPassword = '', trustP
   };
 
   const routes = {
+    'GET /config.json': () => config,
+
     'GET /api/availability': ({ url }) => {
       const [from, to] = [url.searchParams.get('from'), url.searchParams.get('to')];
-      range(from, to, 120);
+      range(from, to, 400);
       return { booked: store.booked(from, to) };
     },
 
@@ -134,6 +141,19 @@ export function createApp({ store, config, publicDir, adminPassword = '', trustP
       return { ok: true };
     },
 
+    'POST /api/admin/config': async ({ req }) => {
+      session(req);
+      const body = await readJson(req, 60_000);
+      let next;
+      try { next = applySettings(base, body); } catch (e) { throw new HttpError(400, e.message); }
+      const kept = allSites(next);
+      const busy = allSites(config).filter((s) => !kept.includes(s) && store.hasNights(s, today()));
+      if (busy.length) throw new HttpError(409, `${busy.join(', ')} 자리에 남은 예약이 있어 줄일 수 없습니다. 예약을 먼저 정리해 주세요.`);
+      store.saveSettings(body);
+      config = next;
+      return config;
+    },
+
     'POST /api/admin/block': async ({ req }) => {
       session(req);
       const { site, from, to, memo } = await readJson(req);
@@ -152,7 +172,9 @@ export function createApp({ store, config, publicDir, adminPassword = '', trustP
     const file = join(publicDir, path);
     const type = TYPES[extname(file)];
     if (!type || path.includes('\0') || !file.startsWith(publicDir + sep)) throw new HttpError(404, '페이지를 찾을 수 없습니다.');
-    const data = await readFile(file).catch(() => { throw new HttpError(404, '페이지를 찾을 수 없습니다.'); });
+    let data = await readFile(file).catch(() => { throw new HttpError(404, '페이지를 찾을 수 없습니다.'); });
+    // 검색 엔진과 공유 화면에도 바꾼 상호가 보이게 합니다.
+    if (path === '/index.html') data = data.toString().replaceAll(base.name, () => escapeHtml(config.name));
     res.writeHead(200, { 'Content-Type': type, 'Cache-Control': type === 'image/jpeg' ? 'public, max-age=604800' : 'no-cache' });
     res.end(data);
   }

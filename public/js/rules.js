@@ -67,3 +67,58 @@ export function refundRate(cfg, checkIn, now = today()) {
   const left = daysBetween(now, checkIn);
   return [...cfg.refund].sort((a, b) => b.days - a.days).find((r) => left >= r.days)?.rate ?? 0;
 }
+
+/**
+ * 관리자가 저장한 설정을 기본 설정에 덮어씁니다. 값이 이상하면 Error를 던집니다.
+ * 구역의 id와 사진은 기본 설정을 따르고, 자리 번호는 개수(count)로 다시 만듭니다.
+ */
+export function applySettings(base, s) {
+  const bad = (label, why) => { throw new Error(`${label}: ${why}`); };
+  const text = (v, label, max, need = false) => {
+    const t = typeof v === 'string' ? v.trim() : bad(label, '글자로 적어 주세요.');
+    if (need && !t) bad(label, '비워 둘 수 없습니다.');
+    return t.length > max ? bad(label, `${max}자까지 적을 수 있습니다.`) : t;
+  };
+  const int = (v, label, min, max) =>
+    Number.isInteger(v) && v >= min && v <= max ? v : bad(label, `${min}부터 ${max.toLocaleString('ko-KR')} 사이의 숫자로 적어 주세요.`);
+  const time = (v, label) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : bad(label, '시각을 골라 주세요.'));
+
+  if (!Array.isArray(s?.zones) || s.zones.length !== base.zones.length) bad('구역', '구역 정보가 맞지 않습니다.');
+  if (!Array.isArray(s.refund) || !s.refund.length || s.refund.length > 10) bad('환불 기준', '한 줄 이상 적어 주세요.');
+  if (!Array.isArray(s.peakDates) || s.peakDates.length > 200 || !s.peakDates.every(isDate)) bad('주말 요금을 받을 날', '2027-05-04처럼 한 줄에 하나씩 적어 주세요.');
+
+  const refund = s.refund.map((r) => ({ days: int(r?.days, '환불 기준 날짜', 0, 90), rate: int(r?.rate, '환불률', 0, 100) }))
+    .sort((a, b) => b.days - a.days);
+  if (new Set(refund.map((r) => r.days)).size !== refund.length) bad('환불 기준', '같은 날짜가 두 번 있습니다.');
+
+  return {
+    ...base,
+    name: text(s.name, '상호', 40, true),
+    sampleNotice: text(s.sampleNotice, '안내 문구', 200),
+    phone: text(s.phone, '전화번호', 20),
+    bankAccount: text(s.bankAccount, '입금 계좌', 80),
+    address: text(s.address, '주소', 100, true),
+    business: text(s.business, '사업자 정보', 200),
+    checkIn: time(s.checkIn, '입실 시각'), checkOut: time(s.checkOut, '퇴실 시각'),
+    quietFrom: time(s.quietFrom, '조용한 시간 시작'), quietTo: time(s.quietTo, '조용한 시간 끝'),
+    depositHours: int(s.depositHours, '입금 기한', 1, 168),
+    maxNights: int(s.maxNights, '최대 숙박', 1, 30),
+    openDays: int(s.openDays, '예약 받는 기간', 1, 365),
+    extraPerson: int(s.extraPerson, '추가 인원 요금', 0, 1000000),
+    refund,
+    peakDates: [...new Set(s.peakDates)].sort(),
+    zones: base.zones.map((z) => {
+      const n = s.zones.find((x) => x?.id === z.id) ?? bad(z.name, '구역 정보가 없습니다.');
+      const name = text(n.name, '구역 이름', 20, true);
+      const basePeople = int(n.basePeople, `${name} 기준 인원`, 1, 30);
+      return {
+        ...z, name, basePeople,
+        maxPeople: int(n.maxPeople, `${name} 최대 인원`, basePeople, 30),
+        sites: Array.from({ length: int(n.count, `${name} 자리 수`, 1, 50) }, (_, i) => `${z.id}${i + 1}`),
+        weekday: int(n.weekday, `${name} 평일 요금`, 0, 10000000),
+        weekend: int(n.weekend, `${name} 주말 요금`, 0, 10000000),
+        ground: text(n.ground, `${name} 바닥`, 30), text: text(n.text, `${name} 소개`, 300), tip: text(n.tip, `${name} 준비물 안내`, 150),
+      };
+    }),
+  };
+}

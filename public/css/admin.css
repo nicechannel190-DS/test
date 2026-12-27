@@ -1,5 +1,5 @@
 main{padding:28px max(16px,calc((100vw - 1240px)/2),3vw) 80px}
-#logout{margin-left:auto}
+.top .menu{display:flex;gap:8px;margin-left:auto}.top{gap:12px}.top .btn{margin:0;padding:0 14px}
 .login{max-width:360px;margin:8vh auto}.login h1{font-size:28px;margin-bottom:20px}.login .btn{width:100%;margin-top:16px}
 #desk section{margin-bottom:56px}h2{font-size:26px}
 .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end;margin-bottom:16px}
@@ -13,4 +13,16 @@ thead .we{color:#b3401b}tbody th{position:sticky;left:0;background:#fff}
 .item p{margin:0;max-width:none}.item .tag{justify-self:start;align-self:start;padding:2px 12px;font-weight:500}.cancelled{background:#eceff0;color:var(--soft)}
 .act{display:flex;flex-wrap:wrap;gap:8px;align-items:start}.late{color:#b3261e;font-weight:600}
 #block{display:grid;grid-template-columns:repeat(4,1fr) auto;gap:14px;align-items:end}
-@media(max-width:760px){.item{grid-template-columns:1fr}#block{grid-template-columns:1fr 1fr}#block .btn{grid-column:1/-1}}
+.tabs{display:flex;gap:28px;border-bottom:1px solid var(--line);margin-bottom:32px}
+.tabs button{background:none;border:0;border-bottom:4px solid transparent;min-height:50px;padding:0;font-size:18px;color:var(--soft)}
+.tabs [aria-pressed=true]{border-color:var(--sun);color:var(--ink);font-weight:600}
+.today{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:44px}
+.today strong{display:block;font:600 34px/1.2 var(--display)}.today span{color:var(--soft)}
+.find{display:flex;flex-wrap:wrap;gap:12px}
+#settings section{margin-bottom:52px}#settings h2{margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;align-items:end}.wide{grid-column:span 2}.all{grid-column:1/-1}
+.zone-set{border:0;border-top:1px solid var(--line);margin:0;padding:18px 0 26px}.zone-set legend{padding:0 14px 0 0;font-weight:600;font-size:18px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:32px 56px}
+.rf{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;margin-bottom:12px}.rf .btn{min-height:48px}
+.save{position:sticky;bottom:0;display:flex;align-items:center;gap:16px;background:#fff;border-top:1px solid var(--line);padding:14px 0}.save p{margin:0;font-weight:500}
+@media(max-width:760px){.grid,.today{grid-template-columns:1fr 1fr}.two{grid-template-columns:minmax(0,1fr)}.today strong{font-size:28px}.item{grid-template-columns:1fr}#block{grid-template-columns:1fr 1fr}#block .btn{grid-column:1/-1}}

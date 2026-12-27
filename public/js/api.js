@@ -10,6 +10,7 @@ async function call(path, body) {
 }
 
 export const server = {
+  config: () => call('config.json'),
   availability: (from, to) => call(`/api/availability?from=${from}&to=${to}`),
   book: (b) => call('/api/bookings', b),
   find: (q) => call('/api/bookings/find', q),

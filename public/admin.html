@@ -4,44 +4,95 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>예약 관리</title>
-<link rel="icon" href="/icon.svg">
+<title>캠핑장 관리</title>
+<link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="/css/site.css">
-<link rel="stylesheet" href="/css/admin.css">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/admin.css">
 </head>
 <body>
-<header class="top"><a class="brand" href="/">예약 관리</a><button type="button" class="btn small line" id="logout" hidden>로그아웃</button></header>
+<header class="top"><span class="brand">캠핑장 관리</span>
+  <div class="menu"><a class="btn small line" id="home" href="./">홈페이지 보기</a><button type="button" class="btn small line" id="logout" hidden>로그아웃</button></div>
+</header>
 <main>
   <form id="login" class="login" hidden>
     <h1>관리자 로그인</h1>
     <label for="pw">비밀번호<input id="pw" type="password" autocomplete="current-password"></label>
     <button class="btn">로그인</button>
   </form>
+  <p class="notice" id="demoNote" hidden>미리보기입니다. 손님은 모두 예시이고, 바꾼 내용은 이 브라우저에만 남습니다.</p>
   <p class="error" id="error" role="alert"></p>
   <div id="desk" hidden>
-    <section>
-      <div class="row"><h2>자리 현황</h2><div><button type="button" class="btn small line" id="back">이전</button> <button type="button" class="btn small line" id="fwd">다음</button></div></div>
-      <div class="scroll"><table id="grid"></table></div>
-      <p class="key"><span class="pending">입금 대기</span><span class="confirmed">확정</span><span class="blocked">막음</span></p>
-    </section>
-    <section>
-      <div class="row"><h2>예약 목록</h2><label for="filter">보기<select id="filter"><option value="open">다가오는 예약</option><option value="pending">입금 대기만</option><option value="all">최근 30일과 취소 포함</option></select></label></div>
-      <div id="list"></div>
-    </section>
-    <section>
-      <h2>자리 막기</h2>
-      <p>공사나 전화 예약으로 온라인 예약을 받지 않을 날을 막습니다.</p>
-      <form id="block">
-        <label for="b-site">자리<select id="b-site"></select></label>
-        <label for="b-from">첫 밤<input type="date" id="b-from" required></label>
-        <label for="b-to">퇴실일<input type="date" id="b-to" required></label>
-        <label for="b-memo">메모<input id="b-memo" maxlength="300"></label>
-        <button class="btn">막기</button>
-      </form>
-    </section>
+    <div class="tabs" role="group" aria-label="관리 메뉴">
+      <button type="button" data-tab="bookings" aria-pressed="true">예약</button>
+      <button type="button" data-tab="settings" aria-pressed="false">요금과 정보</button>
+    </div>
+
+    <div id="bookings">
+      <div class="today" id="today"></div>
+      <section>
+        <div class="row"><h2>자리 현황</h2><div><button type="button" class="btn small line" id="back">이전 2주</button> <button type="button" class="btn small line" id="fwd">다음 2주</button></div></div>
+        <div class="scroll"><table id="grid"></table></div>
+        <p class="key"><span class="pending">입금 대기</span><span class="confirmed">확정</span><span class="blocked">막음</span></p>
+      </section>
+      <section>
+        <div class="row"><h2>예약 목록</h2><div class="find">
+          <label for="q">찾기<input id="q" type="search" placeholder="이름, 연락처, 예약 번호"></label>
+          <label for="filter">보기<select id="filter"><option value="open">다가오는 예약</option><option value="pending">입금 대기만</option><option value="all">최근 30일과 취소 포함</option></select></label></div></div>
+        <div id="list"></div>
+      </section>
+      <section>
+        <h2>자리 막기</h2>
+        <p>공사나 전화 예약으로 온라인 예약을 받지 않을 날을 막습니다.</p>
+        <form id="block">
+          <label for="b-site">자리<select id="b-site"></select></label>
+          <label for="b-from">첫 밤<input type="date" id="b-from" required></label>
+          <label for="b-to">퇴실일<input type="date" id="b-to" required></label>
+          <label for="b-memo">메모<input id="b-memo" maxlength="300"></label>
+          <button class="btn">막기</button>
+        </form>
+      </section>
+    </div>
+
+    <form id="settings" hidden novalidate>
+      <section>
+        <h2>캠핑장 정보</h2>
+        <div class="grid">
+          <label for="s-name">상호<input id="s-name" maxlength="40"></label>
+          <label for="s-phone">전화번호<input id="s-phone" type="tel" maxlength="20"></label>
+          <label for="s-bankAccount">입금 계좌 (은행, 번호, 예금주)<input id="s-bankAccount" maxlength="80"></label>
+          <label for="s-address">주소<input id="s-address" maxlength="100"></label>
+          <label for="s-business" class="wide">사업자 정보 (홈페이지 맨 아래에 표시)<input id="s-business" maxlength="200"></label>
+          <label for="s-sampleNotice" class="wide">자리 소개 위 안내 문구 (비우면 사라집니다)<input id="s-sampleNotice" maxlength="200"></label>
+        </div>
+      </section>
+      <section>
+        <h2>구역과 요금</h2>
+        <p>요금을 바꿔도 이미 받은 예약의 금액은 그대로입니다.</p>
+        <div id="s-zones"></div>
+      </section>
+      <section>
+        <h2>시간과 예약 규칙</h2>
+        <div class="grid">
+          <label for="s-checkIn">입실<input id="s-checkIn" type="time"></label>
+          <label for="s-checkOut">퇴실<input id="s-checkOut" type="time"></label>
+          <label for="s-quietFrom">조용한 시간 시작<input id="s-quietFrom" type="time"></label>
+          <label for="s-quietTo">조용한 시간 끝<input id="s-quietTo" type="time"></label>
+          <label for="s-extraPerson">추가 1인 1박 (원)<input id="s-extraPerson" type="number" min="0" step="1000"></label>
+          <label for="s-depositHours">입금 기한 (시간)<input id="s-depositHours" type="number" min="1"></label>
+          <label for="s-maxNights">한 번에 최대 (박)<input id="s-maxNights" type="number" min="1"></label>
+          <label for="s-openDays">며칠 뒤까지 예약 받기<input id="s-openDays" type="number" min="1"></label>
+        </div>
+      </section>
+      <section class="two">
+        <div><h2>환불 기준</h2><div id="s-refund"></div><button type="button" class="btn small line" id="addRefund">기준 추가</button></div>
+        <div><h2>주말 요금을 받을 날</h2><p>금요일과 토요일은 자동으로 들어갑니다. 공휴일 전날처럼 더할 날만 한 줄에 하나씩 적어 주세요.</p>
+          <label for="s-peakDates">날짜<textarea id="s-peakDates" rows="9" placeholder="2027-05-04"></textarea></label></div>
+      </section>
+      <div class="save"><button class="btn">저장</button><p id="saved" role="status"></p></div>
+    </form>
   </div>
 </main>
-<script type="module" src="/js/admin.js"></script>
+<script type="module" src="js/admin.js"></script>
 </body>
 </html>
