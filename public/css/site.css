@@ -81,6 +81,11 @@ dt{color:var(--soft)}dd{margin:0}.price{font-weight:600;font-variant-numeric:tab
 .chips [aria-pressed=true],.chips [aria-pressed=true]:hover{background:var(--sun)!important;border-color:var(--sun);color:#2a0f04}
 .chips button:disabled{border-color:var(--line);color:#7d8d91;text-decoration:line-through;font-weight:400;cursor:default;background:#f3f6f6}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}.full{grid-column:1/-1}
+#bookForm.sms .phone{grid-column:1/-1}
+.phone,.verify{display:grid;gap:10px;align-items:end}.sms .phone,.verify{grid-template-columns:minmax(0,1fr) auto}
+.phone .btn,.verify .btn{padding:0 16px;white-space:nowrap}
+.verify-text{margin:0;font-size:15px;font-weight:500}.verify-text.bad{color:#b3261e}.verify-text.good{color:#0b6a4f}
+input[readonly]:not([type=checkbox]){background:#eef3f4}
 label{display:block;font-weight:500;font-size:15px}
 input:not([type=checkbox]),select,textarea{display:block;width:100%;min-height:48px;margin-top:5px;padding:10px 12px;border:1.5px solid #8aa0a6;border-radius:6px;background:#fff;color:var(--ink);font-size:16px;font-weight:400}
 textarea{resize:vertical}::placeholder{color:#7a8b90}

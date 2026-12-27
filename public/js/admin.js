@@ -153,6 +153,25 @@ async function checkTelegram() {
       : `<p>아직 없습니다. 텔레그램에서 @${esc(t.bot)}에게 /start를 보내고 다시 확인을 눌러 주세요. 단체방은 봇을 초대한 뒤 /start@${esc(t.bot)}를 보냅니다.</p>`);
   }
 }
+async function checkSms() {
+  let s;
+  try { s = await call('sms'); } catch (e) { $('smsStatus').innerHTML = `<dt>확인 실패</dt><dd>${esc(e.message)}</dd>`; return; }
+  const rows = [['상태', s.on ? '켜짐' : '꺼짐. 손님이 인증 없이 예약합니다.']];
+  if (s.missing.length) rows.push(['빠진 환경변수', `<span class="late">${s.missing.map(esc).join(', ')}</span>`]);
+  if (s.on) rows.push(['발송 업체', esc(s.provider)], ['오늘 보낸 문자', `${s.sentToday}건, 하루 한도 ${s.dailyMax}건`]);
+  if (s.last) rows.push(['마지막 발송', `${new Date(s.last.at).toLocaleString('ko-KR')} ${s.last.error ? `<span class="late">실패. ${esc(s.last.error)}</span>` : '보냄'}`]);
+  $('smsStatus').innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+  $('smsForm').hidden = !s.on;
+}
+document.querySelector('[data-tab=telegram]').addEventListener('click', checkSms);
+$('smsForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('smsForm').querySelector('button'), out = $('smsResult');
+  btn.disabled = true; out.className = 'result'; out.textContent = '보내는 중입니다.';
+  try { await call('sms-test', { phone: $('smsPhone').value }); out.textContent = '발송 업체가 접수했습니다. 휴대폰을 확인해 주세요.'; }
+  catch (err) { out.classList.add('late'); out.textContent = err.message; }
+  btn.disabled = false; checkSms();
+});
 $('tgCheck').addEventListener('click', checkTelegram);
 document.querySelector('[data-tab=telegram]').addEventListener('click', checkTelegram);
 $('tgForm').addEventListener('submit', async (e) => {

@@ -187,6 +187,48 @@ $('zones').addEventListener('click', (e) => {
   draw();
 });
 
+// ── 휴대폰 문자 인증 (서버에 문자 업체가 연결됐을 때만 켜짐)
+const verify = { token: null, until: 0, again: 0, timer: 0 };
+const say = (text, kind = '') => { $('verifyText').hidden = !text; $('verifyText').textContent = text; $('verifyText').className = `full verify-text ${kind}`; };
+function resetVerify() {
+  clearInterval(verify.timer);
+  Object.assign(verify, { token: null, until: 0 });
+  $('verify').hidden = true; $('f-code').value = ''; $('f-phone').readOnly = false;
+  $('sendCode').textContent = '인증번호 받기'; $('sendCode').disabled = false;
+  say('');
+}
+function tick() {
+  const left = Math.ceil((verify.until - Date.now()) / 1000), wait = Math.ceil((verify.again - Date.now()) / 1000);
+  $('sendCode').disabled = wait > 0;
+  $('sendCode').textContent = wait > 0 ? `다시 받기 (${wait}초)` : '다시 받기';
+  if (left <= 0) { clearInterval(verify.timer); $('verify').hidden = true; say('인증번호가 만료됐습니다. 다시 받아 주세요.', 'bad'); }
+}
+if (cfg.smsVerify) { $('bookForm').classList.add('sms'); $('sendCode').hidden = $('smsConsent').hidden = false; }
+$('sendCode').addEventListener('click', async () => {
+  if (verify.token) { resetVerify(); $('f-phone').value = ''; $('f-phone').focus(); return; }
+  $('sendCode').disabled = true; say('문자를 보내는 중입니다.');
+  try {
+    const r = await api.verifySend($('f-phone').value);
+    verify.until = Date.now() + r.seconds * 1000; verify.again = Date.now() + 60_000;
+    $('verify').hidden = false; $('f-code').value = ''; $('f-code').focus();
+    say(r.demo ? `미리보기라 문자는 가지 않습니다. ${r.demo}을 넣어 주세요.` : `문자로 받은 번호를 ${r.seconds / 60}분 안에 적어 주세요.`);
+    clearInterval(verify.timer); verify.timer = setInterval(tick, 1000); tick();
+  } catch (e) { say(e.message, 'bad'); $('sendCode').disabled = false; }
+});
+async function checkCode() {
+  $('checkCode').disabled = true;
+  try {
+    verify.token = (await api.verifyCheck($('f-phone').value, $('f-code').value)).token;
+    clearInterval(verify.timer);
+    $('f-phone').readOnly = true; $('verify').hidden = true; $('sendCode').disabled = false; $('sendCode').textContent = '번호 바꾸기';
+    say('인증되었습니다.', 'good'); $('bookError').textContent = '';
+  } catch (e) { say(e.message, 'bad'); $('f-code').select(); }
+  $('checkCode').disabled = false;
+}
+$('checkCode').addEventListener('click', checkCode);
+$('f-phone').addEventListener('input', () => { if (cfg.smsVerify && !verify.token) resetVerify(); }); // 번호를 고치면 처음부터
+$('f-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); checkCode(); } });
+
 const details = (b) => `<dl><dt>자리</dt><dd>${esc(zoneOf(cfg, b.site)?.name)} ${esc(b.site)}</dd>
   <dt>입실</dt><dd>${day(b.from)} ${esc(cfg.checkIn)}</dd><dt>퇴실</dt><dd>${day(b.to)} ${esc(cfg.checkOut)}</dd>
   <dt>인원</dt><dd>${b.people}명</dd><dt>금액</dt><dd class="price">${won(b.total)}</dd><dt>상태</dt><dd>${STATUS[b.status]}</dd></dl>`;
@@ -199,9 +241,9 @@ $('bookForm').addEventListener('submit', async (e) => {
   const b = {
     site: pick.site, from: pick.from, to: pick.to, people: Number($('f-people').value),
     name: $('f-name').value.trim(), phone: $('f-phone').value, car: $('f-car').value.trim(),
-    memo: $('f-memo').value.trim(), consent: $('f-consent').checked,
+    memo: $('f-memo').value.trim(), consent: $('f-consent').checked, verifyToken: verify.token,
   };
-  const error = checkBooking(cfg, b);
+  const error = checkBooking(cfg, b) ?? (cfg.smsVerify && !verify.token ? '휴대폰 인증을 해 주세요.' : null);
   $('bookError').textContent = error ?? '';
   if (error) return;
   $('submit').disabled = true;
@@ -213,13 +255,14 @@ $('bookForm').addEventListener('submit', async (e) => {
     $('bookForm').hidden = true; $('done').hidden = false;
     $('done').focus({ preventScroll: true });
     $('book').scrollIntoView();
-    $('bookForm').reset();
+    $('bookForm').reset(); resetVerify();
     Object.assign(pick, { from: null, to: null, site: null, open: false });
     $('rangeText').textContent = '입실일을 누르고, 이어서 퇴실일을 눌러 주세요.';
     $('again').addEventListener('click', () => { $('done').hidden = true; $('bookForm').hidden = false; });
     await load();
   } catch (err) {
     if (err.status === 409) await load(); // 그사이 찬 자리를 반영
+    if (err.status === 403) resetVerify(); // 인증 시간이 지남
     $('bookError').textContent = err.message;
   } finally { $('submit').disabled = false; }
 });

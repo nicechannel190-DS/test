@@ -18,6 +18,9 @@ ADMIN_PASSWORD='비밀번호' npm start
 | `DB_PATH` | `data/bookings.db` | 예약 데이터 파일. 이 파일을 백업하세요 |
 | `TELEGRAM_BOT_TOKEN` | 없음 | 텔레그램 봇 토큰. 아래 값과 함께 넣으면 알림이 켜집니다 |
 | `TELEGRAM_CHAT_ID` | 없음 | 알림을 받을 대화방 번호 |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` | 없음 | 셋 다 넣으면 Twilio로 문자 인증이 켜집니다. Railway 같은 해외 서버용 |
+| `SOLAPI_API_KEY`, `SOLAPI_API_SECRET`, `SOLAPI_SENDER` | 없음 | 셋 다 넣으면 솔라피로 문자 인증이 켜집니다. 허용 IP로 등록한 국내 고정 IP 서버용 |
+| `SMS_DAILY_LIMIT` | `100` | 하루에 보낼 인증 문자 최대 건수 |
 | `TRUST_PROXY` | 없음 | nginx 같은 프록시 뒤에서 HTTPS로 운영하면 `1` |
 | `CLIENT_IP_HEADER` | `x-forwarded-for` | 프록시가 손님 IP를 담는 헤더. Railway는 `x-real-ip` |
 
@@ -37,6 +40,11 @@ ADMIN_PASSWORD='비밀번호' npm start
 `public/config.json`은 한 번도 저장하지 않았을 때 쓰는 처음 값입니다. 구역 추가와 사진 교체는 이 파일과 `public/images`에서 합니다.
 
 **공개 전에 확인할 것:** 상호, 자리 수, 요금, 시간, 환불 기준은 예시입니다. 확정한 뒤 안내 문구 칸을 비우면 "예시입니다" 문구가 사라집니다.
+
+## 문자 인증
+
+문자 업체의 환경변수를 넣으면 손님이 휴대폰 인증을 마쳐야 예약할 수 있습니다. 넣지 않으면 인증 없이 받습니다. 양쪽 다 넣으면 Twilio를 씁니다.
+2026년 11월부터 국내 문자 업체는 허용 IP 등록이 필수이고 국외 IP 발송을 막습니다. 그래서 솔라피는 Railway에서 쓰기 어렵습니다.
 
 ## 예약 흐름
 

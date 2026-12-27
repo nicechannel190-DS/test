@@ -2,6 +2,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
 import { extname, join, normalize, sep } from 'node:path';
+import { createSms } from './sms.js';
 import { TakenError } from './store.js';
 import { bookingText, createTelegram } from './telegram.js';
 import { addDays, allSites, applySettings, checkBooking, cleanPhone, daysBetween, isDate, quote, refundRate, today, zoneOf } from '../public/js/rules.js';
@@ -56,7 +57,7 @@ async function readJson(req, max = 10_000) {
   return body;
 }
 
-export function createApp({ store, config: base, publicDir, adminPassword = '', telegram = createTelegram(), trustProxy = false, ipHeader = 'x-forwarded-for' }) {
+export function createApp({ store, config: base, publicDir, adminPassword = '', telegram = createTelegram(), sms = createSms(), trustProxy = false, ipHeader = 'x-forwarded-for' }) {
   const limit = limiter();
   // 관리자가 저장한 설정은 DB에 있고, config.json은 처음 값과 사진 정보를 맡습니다.
   const saved = store.settings();
@@ -81,7 +82,22 @@ export function createApp({ store, config: base, publicDir, adminPassword = '', 
   };
 
   const routes = {
-    'GET /config.json': () => config,
+    'GET /config.json': () => ({ ...config, smsVerify: sms.on }),
+
+    'POST /api/verify/send': async ({ req, ip }) => {
+      if (!sms.on) throw new HttpError(404, '문자 인증을 쓰지 않습니다.');
+      const phone = cleanPhone((await readJson(req)).phone);
+      limit(`sms-ip:${ip}`, 10, 3600_000);
+      limit(`sms-phone:${phone}`, 6, 3600_000);
+      return sms.start(phone, config.name);
+    },
+
+    'POST /api/verify/check': async ({ req, ip }) => {
+      if (!sms.on) throw new HttpError(404, '문자 인증을 쓰지 않습니다.');
+      const { phone, code } = await readJson(req);
+      limit(`sms-check:${ip}`, 40, 600_000);
+      return sms.check(cleanPhone(phone), String(code ?? '').trim());
+    },
 
     'GET /api/availability': ({ url }) => {
       const [from, to] = [url.searchParams.get('from'), url.searchParams.get('to')];
@@ -93,6 +109,7 @@ export function createApp({ store, config: base, publicDir, adminPassword = '', 
       const body = await readJson(req);
       const error = checkBooking(config, body);
       if (error) throw new HttpError(400, error);
+      if (sms.on && !sms.verified(body.verifyToken, cleanPhone(body.phone))) throw new HttpError(403, '휴대폰 인증을 해 주세요.');
       limit(`book:${ip}`, 10, 600_000);
       const row = store.create({
         site: body.site, from: body.from, to: body.to, people: body.people,
@@ -100,6 +117,7 @@ export function createApp({ store, config: base, publicDir, adminPassword = '', 
         name: body.name.trim(), phone: cleanPhone(body.phone),
         car: String(body.car ?? '').trim(), memo: String(body.memo ?? '').trim(),
       });
+      sms.use(body.verifyToken);
       telegram.notify(bookingText(config, row, '새 예약이 들어왔습니다'));
       return publicView(row);
     },
@@ -146,6 +164,16 @@ export function createApp({ store, config: base, publicDir, adminPassword = '', 
     },
 
     'GET /api/admin/telegram': ({ req }) => { session(req); return telegram.status(); },
+
+    'GET /api/admin/sms': ({ req }) => { session(req); return sms.status(); },
+
+    'POST /api/admin/sms-test': async ({ req }) => {
+      session(req);
+      if (!sms.on) throw new HttpError(409, '문자 발송 업체의 환경변수를 넣고 서버를 다시 켜 주세요.');
+      try { await sms.start(cleanPhone((await readJson(req)).phone), config.name); }
+      catch (e) { throw new HttpError(e.status ?? 500, e.status === 502 ? `발송 실패: ${sms.status().last.error}` : e.message); }
+      return { ok: true };
+    },
 
     'POST /api/admin/notify-test': async ({ req }) => {
       session(req);

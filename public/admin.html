@@ -26,7 +26,7 @@
     <div class="tabs" role="group" aria-label="관리 메뉴">
       <button type="button" data-tab="bookings" aria-pressed="true">예약</button>
       <button type="button" data-tab="settings" aria-pressed="false">요금과 정보</button>
-      <button type="button" data-tab="telegram" aria-pressed="false">텔레그램</button>
+      <button type="button" data-tab="telegram" aria-pressed="false">알림과 문자</button>
     </div>
 
     <div id="bookings">
@@ -107,6 +107,16 @@
         <div class="row"><h2>연결 상태</h2><button type="button" class="btn small line" id="tgCheck">다시 확인</button></div>
         <dl id="tgStatus" class="status"></dl>
         <div id="tgRooms"></div>
+      </section>
+      <section>
+        <h2>휴대폰 문자 인증</h2>
+        <p>켜져 있으면 손님이 휴대폰 인증을 마쳐야 예약할 수 있습니다.</p>
+        <dl id="smsStatus" class="status"></dl>
+        <form id="smsForm" class="oneline" hidden>
+          <label for="smsPhone">인증 문자를 시험으로 받을 번호<input id="smsPhone" type="tel" maxlength="16" placeholder="010-0000-0000"></label>
+          <button class="btn">테스트 발송</button>
+        </form>
+        <p id="smsResult" class="result" role="status"></p>
       </section>
     </div>
   </div>

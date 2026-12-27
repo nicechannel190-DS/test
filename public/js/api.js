@@ -13,6 +13,8 @@ export const server = {
   config: () => call('config.json'),
   availability: (from, to) => call(`/api/availability?from=${from}&to=${to}`),
   book: (b) => call('/api/bookings', b),
+  verifySend: (phone) => call('/api/verify/send', { phone }),
+  verifyCheck: (phone, code) => call('/api/verify/check', { phone, code }),
   find: (q) => call('/api/bookings/find', q),
   cancel: (q) => call('/api/bookings/cancel', q),
 };

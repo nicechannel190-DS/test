@@ -12,7 +12,7 @@ thead .we{color:#b3401b}tbody th{position:sticky;left:0;background:#fff}
 .item{display:grid;grid-template-columns:120px 1fr auto;gap:6px 24px;padding:18px 0;border-top:1px solid var(--line)}
 .item p{margin:0;max-width:none}.item .tag{justify-self:start;align-self:start;padding:2px 12px;font-weight:500}.cancelled{background:#eceff0;color:var(--soft)}
 .act{display:flex;flex-wrap:wrap;gap:8px;align-items:start}.late{color:#b3261e;font-weight:600}
-#tgForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:end;max-width:720px}.result{margin-top:14px;font-weight:500}
+#tgForm,.oneline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:end;max-width:720px}.result{margin-top:14px;font-weight:500}
 .status{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 28px;margin:0 0 28px}.status dd{overflow-wrap:anywhere}.status code{font-size:17px;font-weight:600;user-select:all}
 #block{display:grid;grid-template-columns:repeat(4,1fr) auto;gap:14px;align-items:end}
 .tabs{display:flex;gap:28px;border-bottom:1px solid var(--line);margin-bottom:32px}
@@ -28,4 +28,4 @@ thead .we{color:#b3401b}tbody th{position:sticky;left:0;background:#fff}
 .rf{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;margin-bottom:12px}.rf .btn{min-height:48px}
 .save{position:sticky;bottom:0;display:flex;align-items:center;gap:16px;background:#fff;border-top:1px solid var(--line);padding:14px 0}.save p{margin:0;font-weight:500}
 @media(max-width:760px){.grid,.today{grid-template-columns:1fr 1fr}.two{grid-template-columns:minmax(0,1fr)}.today strong{font-size:28px}.item{grid-template-columns:1fr}#block{grid-template-columns:1fr 1fr}#block .btn{grid-column:1/-1}}
-@media(max-width:480px){#tgForm{grid-template-columns:1fr}.tabs{gap:20px}.tabs button{font-size:16px}}
+@media(max-width:480px){#tgForm,.oneline{grid-template-columns:1fr}.tabs{gap:20px}.tabs button{font-size:16px}}

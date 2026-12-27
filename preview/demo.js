@@ -42,7 +42,9 @@ const insert = (b) => {
 const find = (q) => mine.find((b) => b.code === q.code && b.phone === cleanPhone(q.phone)) ?? fail('예약 번호와 연락처가 맞는 예약이 없습니다.', 404);
 
 window.DEMO_API = {
-  config: async () => config,
+  config: async () => ({ ...config, smsVerify: true }),
+  verifySend: async (phone) => (/^01[016789]\d{7,8}$/.test(cleanPhone(phone)) ? { seconds: 300, demo: '123456' } : fail('휴대폰 번호를 정확히 적어 주세요.', 400)),
+  verifyCheck: async (phone, code) => (code.trim() === '123456' ? { token: 'demo' } : fail('인증번호가 맞지 않습니다.', 400)),
   availability: async (from, to) => ({ booked: booked(from, to) }),
   book: async (b) => insert({ ...b, phone: cleanPhone(b.phone), status: 'pending', total: quote(config, b).total }),
   find: async (q) => ({ ...find(q) }),
@@ -56,6 +58,8 @@ window.DEMO_API = {
 window.DEMO_ADMIN = async (path, body) => {
   const one = () => mine.find((b) => b.id === body.id);
   if (path === 'bookings') return { bookings: mine.map((b) => ({ ...b, date_from: b.from, date_to: b.to, refund_rate: b.refundRate, created_at: b.created })).sort((a, b) => a.from.localeCompare(b.from) || a.site.localeCompare(b.site)) };
+  if (path === 'sms') return { on: true, provider: '예시', missing: [], last: null, sentToday: 0, dailyMax: 100 };
+  if (path === 'sms-test') fail('미리보기에서는 문자를 보내지 않습니다.');
   if (path === 'telegram') return { token: true, chatId: '-1001234567890', bot: 'example_bot', chat: '캠핑장 예약 (예시)', error: null, rooms: [], last: null };
   if (path === 'notify-test') fail('미리보기에서는 알림을 보내지 않습니다.');
   if (path === 'confirm') { one().status = 'confirmed'; save(); }
