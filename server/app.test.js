@@ -11,9 +11,9 @@ const config = JSON.parse(readFileSync(resolve(publicDir, 'config.json'), 'utf8'
 const from = addDays(today(), 10);
 const guest = { site: 'A1', from, to: addDays(from, 2), people: 5, name: '홍길동', phone: '010-0000-0000', consent: true };
 
-async function start(t) {
+async function start(t, options) {
   const store = openStore(':memory:');
-  const app = createApp({ store, config, publicDir, adminPassword: 'secret' });
+  const app = createApp({ store, config, publicDir, adminPassword: 'secret', ...options });
   await new Promise((r) => app.listen(0, r));
   t.after(() => { app.close(); app.closeAllConnections(); store.close(); });
   const base = `http://localhost:${app.address().port}`;
@@ -108,4 +108,12 @@ test('설정: 예약이 남은 자리는 없앨 수 없고, 잘못된 값은 거
   for (const bad of [{ name: '' }, { extraPerson: -1 }, { checkIn: '25:00' }, { peakDates: ['2027-02-30'] }, { zones: [] }, { refund: [{ days: 1, rate: 200 }] }])
     assert.equal((await call('/api/admin/config', { ...settings(), ...bad }, { cookie })).status, 400, JSON.stringify(bad));
   assert.deepEqual(applySettings(config, settings()).zones.map((z) => z.sites), config.zones.map((z) => z.sites));
+});
+
+test('프록시가 알려 준 손님 IP별로 요청 횟수를 센다', async (t) => {
+  const call = await start(t, { trustProxy: true, ipHeader: 'x-real-ip' });
+  const login = (ip) => call('/api/admin/login', { password: 'no' }, { 'x-real-ip': ip });
+  for (let i = 0; i < 8; i++) assert.equal((await login('1.1.1.1')).status, 401);
+  assert.equal((await login('1.1.1.1')).status, 429);
+  assert.equal((await login('2.2.2.2')).status, 401);
 });

@@ -16,6 +16,7 @@ createApp({
   config: JSON.parse(readFileSync(resolve(publicDir, 'config.json'), 'utf8')),
   publicDir, adminPassword,
   trustProxy: process.env.TRUST_PROXY === '1',
+  ipHeader: (process.env.CLIENT_IP_HEADER || 'x-forwarded-for').toLowerCase(),
 }).listen(port, () => {
   console.log(`홈페이지  http://localhost:${port}`);
   console.log(adminPassword ? `관리자    http://localhost:${port}/admin` : '관리자 페이지를 쓰려면 ADMIN_PASSWORD를 설정하세요.');

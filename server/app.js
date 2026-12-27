@@ -55,7 +55,7 @@ async function readJson(req, max = 10_000) {
   return body;
 }
 
-export function createApp({ store, config: base, publicDir, adminPassword = '', trustProxy = false }) {
+export function createApp({ store, config: base, publicDir, adminPassword = '', trustProxy = false, ipHeader = 'x-forwarded-for' }) {
   const limit = limiter();
   // 관리자가 저장한 설정은 DB에 있고, config.json은 처음 값과 사진 정보를 맡습니다.
   const saved = store.settings();
@@ -183,7 +183,7 @@ export function createApp({ store, config: base, publicDir, adminPassword = '', 
     for (const [k, v] of Object.entries(HEADERS)) res.setHeader(k, v);
     try {
       const url = new URL(req.url, 'http://localhost');
-      const ip = (trustProxy && req.headers['x-forwarded-for']?.split(',').at(-1).trim()) || req.socket.remoteAddress;
+      const ip = (trustProxy && req.headers[ipHeader]?.split(',').at(-1).trim()) || req.socket.remoteAddress;
       const route = routes[`${req.method} ${url.pathname}`];
       if (route) {
         const data = await route({ req, res, url, ip });

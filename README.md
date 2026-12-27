@@ -17,8 +17,17 @@ ADMIN_PASSWORD='비밀번호' npm start
 | `PORT` | `3000` | 포트 |
 | `DB_PATH` | `data/bookings.db` | 예약 데이터 파일. 이 파일을 백업하세요 |
 | `TRUST_PROXY` | 없음 | nginx 같은 프록시 뒤에서 HTTPS로 운영하면 `1` |
+| `CLIENT_IP_HEADER` | `x-forwarded-for` | 프록시가 손님 IP를 담는 헤더. Railway는 `x-real-ip` |
 
 예약을 저장하는 서버가 필요하므로 GitHub Pages 같은 정적 호스팅에서는 예약이 되지 않습니다. 디스크가 유지되는 서버 한 대에서 실행하세요.
+
+## Railway에 올리기
+
+1. GitHub 저장소로 서비스를 만들고 볼륨을 `/data`에 연결합니다.
+2. 변수를 넣습니다: `ADMIN_PASSWORD`, `DB_PATH=/data/bookings.db`, `TRUST_PROXY=1`, `CLIENT_IP_HEADER=x-real-ip`
+3. 도메인을 만들고 볼륨 백업을 매일로 켭니다.
+
+볼륨이 없으면 다시 배포할 때 예약이 모두 사라집니다. 서버는 한 대만 띄우세요.
 
 ## 내용 바꾸기
 
