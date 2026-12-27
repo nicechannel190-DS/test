@@ -1,0 +1,22 @@
+import { mkdirSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createApp } from './app.js';
+import { openStore } from './store.js';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const publicDir = resolve(root, 'public');
+const dbPath = resolve(process.env.DB_PATH ?? resolve(root, 'data/bookings.db'));
+mkdirSync(dirname(dbPath), { recursive: true });
+
+const port = Number(process.env.PORT ?? 3000);
+const adminPassword = process.env.ADMIN_PASSWORD ?? '';
+createApp({
+  store: openStore(dbPath),
+  config: JSON.parse(readFileSync(resolve(publicDir, 'config.json'), 'utf8')),
+  publicDir, adminPassword,
+  trustProxy: process.env.TRUST_PROXY === '1',
+}).listen(port, () => {
+  console.log(`홈페이지  http://localhost:${port}`);
+  console.log(adminPassword ? `관리자    http://localhost:${port}/admin` : '관리자 페이지를 쓰려면 ADMIN_PASSWORD를 설정하세요.');
+});

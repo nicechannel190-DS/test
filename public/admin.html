@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>예약 관리</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+<header class="top"><a class="brand" href="/">예약 관리</a><button type="button" class="btn small line" id="logout" hidden>로그아웃</button></header>
+<main>
+  <form id="login" class="login" hidden>
+    <h1>관리자 로그인</h1>
+    <label for="pw">비밀번호<input id="pw" type="password" autocomplete="current-password"></label>
+    <button class="btn">로그인</button>
+  </form>
+  <p class="error" id="error" role="alert"></p>
+  <div id="desk" hidden>
+    <section>
+      <div class="row"><h2>자리 현황</h2><div><button type="button" class="btn small line" id="back">이전</button> <button type="button" class="btn small line" id="fwd">다음</button></div></div>
+      <div class="scroll"><table id="grid"></table></div>
+      <p class="key"><span class="pending">입금 대기</span><span class="confirmed">확정</span><span class="blocked">막음</span></p>
+    </section>
+    <section>
+      <div class="row"><h2>예약 목록</h2><label for="filter">보기<select id="filter"><option value="open">다가오는 예약</option><option value="pending">입금 대기만</option><option value="all">최근 30일과 취소 포함</option></select></label></div>
+      <div id="list"></div>
+    </section>
+    <section>
+      <h2>자리 막기</h2>
+      <p>공사나 전화 예약으로 온라인 예약을 받지 않을 날을 막습니다.</p>
+      <form id="block">
+        <label for="b-site">자리<select id="b-site"></select></label>
+        <label for="b-from">첫 밤<input type="date" id="b-from" required></label>
+        <label for="b-to">퇴실일<input type="date" id="b-to" required></label>
+        <label for="b-memo">메모<input id="b-memo" maxlength="300"></label>
+        <button class="btn">막기</button>
+      </form>
+    </section>
+  </div>
+</main>
+<script type="module" src="/js/admin.js"></script>
+</body>
+</html>
